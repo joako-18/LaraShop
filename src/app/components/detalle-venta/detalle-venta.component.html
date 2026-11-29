@@ -7,9 +7,7 @@
   <div class="sale-summary">
     <h2>DETALLES DE VENTA</h2>
 
-    @if (cargando) {
-      <p style="color:#aaa; font-style:italic; font-size:0.85rem; text-align:center;">Cargando...</p>
-    }
+
 
     <div class="info-grid">
       <div class="info-item">
@@ -22,7 +20,11 @@
       </div>
       <div class="info-item full-width">
         <label>ID de venta</label>
-        <strong>{{ idVenta }}</strong>
+        @if (cargando) {
+          <div class="skeleton skeleton-text" style="width: 80px; margin: 0; height: 1.2rem;"></div>
+        } @else {
+          <strong>{{ idVenta }}</strong>
+        }
       </div>
     </div>
 
@@ -69,26 +71,32 @@
 
 </div>
 
-<app-modal-corte-caja
-  [isOpen]="modalCorteCajaAbierto"
-  (closed)="modalCorteCajaAbierto = false"
-  (finalizado)="onCorteFinalizado($event)">
-</app-modal-corte-caja>
+@defer (when modalCorteCajaAbierto) {
+  <app-modal-corte-caja
+    [isOpen]="modalCorteCajaAbierto"
+    (closed)="modalCorteCajaAbierto = false"
+    (finalizado)="onCorteFinalizado($event)">
+  </app-modal-corte-caja>
+}
 
-<app-modal-confirmacion
-  [isOpen]="modalConfirmacionAbierto"
-  titulo="FINALIZAR VENTA"
-  [mensaje]="resumenParaConfirmacion"
-  labelConfirmar="Confirmar venta"
-  labelCancelar="CANCELAR"
-  [cargando]="procesando"
-  (confirmado)="confirmarVenta()"
-  (cancelado)="modalConfirmacionAbierto = false">
-</app-modal-confirmacion>
+@defer (when modalConfirmacionAbierto) {
+  <app-modal-confirmacion
+    [isOpen]="modalConfirmacionAbierto"
+    titulo="FINALIZAR VENTA"
+    [mensaje]="resumenParaConfirmacion"
+    labelConfirmar="Confirmar venta"
+    labelCancelar="CANCELAR"
+    [cargando]="procesando"
+    (confirmado)="confirmarVenta()"
+    (cancelado)="modalConfirmacionAbierto = false">
+  </app-modal-confirmacion>
+}
 
-<app-modal-exito-venta
-  [isOpen]="modalExitoAbierto"
-  [total]="totalUltimaVenta"
-  [cambio]="cambioUltimaVenta"
-  (cerrado)="onExitoCerrado()">
-</app-modal-exito-venta>
+@defer (when modalExitoAbierto) {
+  <app-modal-exito-venta
+    [isOpen]="modalExitoAbierto"
+    [total]="totalUltimaVenta"
+    [cambio]="cambioUltimaVenta"
+    (cerrado)="onExitoCerrado()">
+  </app-modal-exito-venta>
+}

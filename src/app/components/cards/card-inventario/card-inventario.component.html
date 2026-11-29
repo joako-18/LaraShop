@@ -13,20 +13,20 @@
   <div class="stats-grid">
     <div class="stat-card">
       <span class="stat-label">Total de productos</span>
-      <strong class="stat-value">{{ totalProductos$ | async }}</strong>
+      <strong class="stat-value">{{ totalProductos$() }}</strong>
     </div>
     <div class="stat-card">
       <span class="stat-label">Stock bajo</span>
-      <strong class="stat-value">{{ stockBajo$ | async }}</strong>
+      <strong class="stat-value">{{ stockBajo$() }}</strong>
     </div>
     <div class="stat-card">
       <span class="stat-label">Agotados</span>
-      <strong class="stat-value">{{ agotados$ | async }}</strong>
+      <strong class="stat-value">{{ agotados$() }}</strong>
     </div>
     <div class="stat-card">
       <span class="stat-label">Valor total</span>
-      <strong class="stat-value">
-        ${{ (valorTotal$ | async)?.toLocaleString('es-MX', {minimumFractionDigits: 2}) }}
+      <strong class="stat-value valor-positivo">
+        ${{ valorTotal$()?.toLocaleString('es-MX', {minimumFractionDigits: 2}) }}
       </strong>
     </div>
   </div>
@@ -67,9 +67,6 @@
   @if (errorMsg) {
     <p style="color:#e74c3c; font-style:italic; text-align:center; font-size:0.88rem;">{{ errorMsg }}</p>
   }
-  @if (cargando) {
-    <p style="color:#aaa; font-style:italic; text-align:center;">Cargando productos...</p>
-  }
 
   @if (!vistaGrid) {
     <div class="table-panel">
@@ -98,6 +95,23 @@
         </thead>
         <tbody>
           @let productos = (productosPagina$ | async) ?? [];
+          @if (cargando) {
+            @for (f of [1,2,3,4,5,6,7]; track f) {
+              <tr class="product-row">
+                <td class="col-producto">
+                  <div class="product-img-placeholder skeleton"></div>
+                  <div class="skeleton skeleton-text short" style="margin: 0; width: 100px;"></div>
+                </td>
+                <td class="col-codigo"><div class="skeleton skeleton-text" style="width: 80px; margin: 0;"></div></td>
+                <td class="col-text"><div class="skeleton skeleton-text" style="width: 80px; margin: 0;"></div></td>
+                <td><div class="skeleton skeleton-text" style="width: 50px; margin: 0;"></div></td>
+                <td class="col-text"><div class="skeleton skeleton-text" style="width: 40px; margin: 0;"></div></td>
+                <td><div class="skeleton skeleton-text" style="width: 80px; margin: 0; border-radius: 12px; height: 24px;"></div></td>
+                <td class="col-text col-proveedor"><div class="skeleton skeleton-text" style="width: 100px; margin: 0;"></div></td>
+                <td class="col-acciones"><div class="skeleton skeleton-text" style="width: 30px; margin: 0;"></div></td>
+              </tr>
+            }
+          } @else {
           @if (productos.length === 0 && !cargando) {
             <tr class="product-row">
               <td colspan="8" class="empty-state">No se encontraron productos</td>
@@ -110,8 +124,8 @@
             <tr class="product-row">
               <td class="col-producto">
                 @if (producto.imagen) {
-                  <img [src]="getImagenUrl(producto.imagen)" [alt]="producto.nombre"
-                    class="product-img-placeholder" style="object-fit: cover;">
+                  <img [ngSrc]="getImagenUrl(producto.imagen)!" [alt]="producto.nombre"
+                    class="product-img-placeholder" style="object-fit: cover;" width="38" height="38">
                 } @else {
                   <div class="product-img-placeholder"></div>
                 }
@@ -148,8 +162,11 @@
               </td>
             </tr>
           }
-          @for (f of getFilasFantasma(productos.length); track f) {
-            <tr class="product-row-phantom"><td colspan="8"></td></tr>
+          }
+          @if (!cargando) {
+            @for (f of getFilasFantasma(productos.length); track f) {
+              <tr class="product-row-phantom"><td colspan="8"></td></tr>
+            }
           }
         </tbody>
       </table>
@@ -176,22 +193,30 @@
       <p class="empty-state-grid">No se encontraron productos</p>
     }
     <div class="grid-panel">
-      @for (producto of productosGrid; track producto.id_producto) {
+      @if (cargando) {
+        @for (f of [1,2,3,4,5,6,7,8]; track f) {
+          <div class="skeleton skeleton-box" style="height: 250px; border-radius: 12px;"></div>
+        }
+      } @else {
+        @for (producto of productosGrid; track producto.id_producto) {
         <app-card-producto-inventario-imagen
           [producto]="producto"
           (editar)="editarProducto($event)"
           (eliminar)="eliminarProducto($event)">
         </app-card-producto-inventario-imagen>
       }
+      }
     </div>
   }
 
 </div>
 
-<app-modal-nuevo-producto
-  [isOpen]="modalNuevoProductoAbierto"
-  [categorias]="categorias"
-  [productoEditar]="productoEditar"
-  (closed)="onModalClosed()"
-  (guardado)="onProductoGuardado($event)">
-</app-modal-nuevo-producto>
+@defer (when modalNuevoProductoAbierto) {
+  <app-modal-nuevo-producto
+    [isOpen]="modalNuevoProductoAbierto"
+    [categorias]="categorias"
+    [productoEditar]="productoEditar"
+    (closed)="onModalClosed()"
+    (guardado)="onProductoGuardado($event)">
+  </app-modal-nuevo-producto>
+}

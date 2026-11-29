@@ -23,14 +23,23 @@ export class ModalHistorialComponent implements OnChanges {
 
   historial: HistorialAccionRead[] = [];
   cargando: boolean = false;
+  paginaActual: number = 1;
+  porPagina: number = 10;
+  totalItems: number = 0;
+
+  get totalPaginas(): number {
+    return Math.ceil(this.totalItems / this.porPagina);
+  }
 
   constructor(private historialService: HistorialService) {}
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['isOpen']?.currentValue === true && this.empleado) {
+      this.paginaActual = 1;
       this.cargarHistorial();
     }
     if (changes['empleado']?.currentValue && this.isOpen) {
+      this.paginaActual = 1;
       this.cargarHistorial();
     }
   }
@@ -38,10 +47,29 @@ export class ModalHistorialComponent implements OnChanges {
   cargarHistorial(): void {
     if (!this.empleado) return;
     this.cargando = true;
-    this.historialService.getHistorialEmpleado(this.empleado.id_empleado).subscribe({
-      next: (historial) => { this.historial = historial; this.cargando = false; },
+    const skip = (this.paginaActual - 1) * this.porPagina;
+    this.historialService.getHistorialEmpleado(this.empleado.id_empleado, skip, this.porPagina).subscribe({
+      next: (res) => { 
+        this.historial = res.items; 
+        this.totalItems = res.total;
+        this.cargando = false; 
+      },
       error: () => { this.cargando = false; }
     });
+  }
+
+  paginaAnterior(): void {
+    if (this.paginaActual > 1) {
+      this.paginaActual--;
+      this.cargarHistorial();
+    }
+  }
+
+  paginaSiguiente(): void {
+    if (this.paginaActual * this.porPagina < this.totalItems) {
+      this.paginaActual++;
+      this.cargarHistorial();
+    }
   }
 
   onOverlayClick(event: MouseEvent): void {

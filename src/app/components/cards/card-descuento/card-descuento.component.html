@@ -10,12 +10,15 @@
   @if (errorMsg) {
     <p style="color:#e74c3c; font-style:italic; font-size:0.88rem; text-align:center;">{{ errorMsg }}</p>
   }
-  @if (cargando) {
-    <p style="color:#aaa; font-style:italic; text-align:center;">Cargando descuentos...</p>
-  }
+
 
   <div class="descuentos-list">
     @let lista = (descuentosFiltrados$ | async) ?? [];
+    @if (cargando) {
+      @for (f of [1,2,3,4,5,6]; track f) {
+        <div class="descuento-card skeleton skeleton-box" style="height: 64px; margin-bottom: 0.5rem;"></div>
+      }
+    } @else {
     @if (lista.length === 0 && !cargando) {
       <p class="empty-state">No se encontraron descuentos</p>
     }
@@ -44,13 +47,16 @@
         </div>
       </div>
     }
+    }
   </div>
 
 </div>
 
-<app-modal-nuevo-descuento
-  [isOpen]="modalAbierto"
-  [descuentoEditar]="descuentoEditar"
-  (closed)="onModalClosed()"
-  (guardado)="onDescuentoGuardado($event)">
-</app-modal-nuevo-descuento>
+@defer (when modalAbierto) {
+  <app-modal-nuevo-descuento
+    [isOpen]="modalAbierto"
+    [descuentoEditar]="descuentoEditar"
+    (closed)="onModalClosed()"
+    (guardado)="onDescuentoGuardado($event)">
+  </app-modal-nuevo-descuento>
+}

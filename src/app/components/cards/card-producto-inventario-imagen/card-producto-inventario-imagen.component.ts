@@ -1,11 +1,11 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, NgOptimizedImage } from '@angular/common';
 import { Producto } from '../../../models';
 import { ImagenesService } from '../../../services/imagenes.service';
 
 @Component({
   selector: 'app-card-producto-inventario-imagen',
-  imports: [CommonModule],
+  imports: [CommonModule, NgOptimizedImage],
   templateUrl: './card-producto-inventario-imagen.component.html',
   styleUrl: './card-producto-inventario-imagen.component.css'
 })

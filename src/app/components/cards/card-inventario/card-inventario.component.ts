@@ -1,5 +1,5 @@
-import { Component, OnInit, OnDestroy, signal } from '@angular/core';
-import { CommonModule, AsyncPipe } from '@angular/common';
+import { Component, OnInit, OnDestroy, signal, Signal, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
+import { CommonModule, AsyncPipe, NgOptimizedImage } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Subject, combineLatest, BehaviorSubject, Observable } from 'rxjs';
 import { debounceTime, distinctUntilChanged, switchMap, takeUntil, map } from 'rxjs/operators';
@@ -15,9 +15,10 @@ import { ModalNuevoProductoComponent } from '../../modals/modal-nuevo-producto/m
 
 @Component({
   selector: 'app-card-inventario',
-  imports: [CommonModule, AsyncPipe, FormsModule, CardProductoInventarioImagenComponent, ModalNuevoProductoComponent],
+  imports: [CommonModule, AsyncPipe, FormsModule, CardProductoInventarioImagenComponent, ModalNuevoProductoComponent, NgOptimizedImage],
   templateUrl: './card-inventario.component.html',
-  styleUrl: './card-inventario.component.css'
+  styleUrl: './card-inventario.component.css',
+  changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class CardInventarioComponent implements OnInit, OnDestroy {
 
@@ -36,10 +37,10 @@ export class CardInventarioComponent implements OnInit, OnDestroy {
   categoriaFiltro = signal('');
   estadoFiltro = signal('');
 
-  readonly totalProductos$: Observable<number>;
-  readonly stockBajo$: Observable<number>;
-  readonly agotados$: Observable<number>;
-  readonly valorTotal$: Observable<number>;
+  readonly totalProductos$: Signal<number>;
+  readonly stockBajo$: Signal<number>;
+  readonly agotados$: Signal<number>;
+  readonly valorTotal$: Signal<number>;
 
   readonly productosFiltradosTodos$: Observable<Producto[]>;
 
@@ -54,15 +55,16 @@ export class CardInventarioComponent implements OnInit, OnDestroy {
     private productosService: ProductosService,
     private inventarioService: InventarioService,
     private estadoService: InventarioEstadoService,
-    private imagenesService: ImagenesService
+    private imagenesService: ImagenesService,
+    private cdr: ChangeDetectorRef
   ) {
-    this.totalProductos$ = this.estadoService.totalProductos$;
-    this.stockBajo$ = this.estadoService.stockBajo$;
-    this.agotados$ = this.estadoService.agotados$;
-    this.valorTotal$ = this.estadoService.valorTotal$;
+    this.totalProductos$ = this.estadoService.totalProductos;
+    this.stockBajo$ = this.estadoService.stockBajo;
+    this.agotados$ = this.estadoService.agotados;
+    this.valorTotal$ = this.estadoService.valorTotal;
 
     this.productosFiltradosTodos$ = combineLatest([
-      this.estadoService.productos$,
+      toObservable(this.estadoService.productos),
       toObservable(this.categoriaFiltro),
       toObservable(this.estadoFiltro)
     ]).pipe(
@@ -115,8 +117,12 @@ export class CardInventarioComponent implements OnInit, OnDestroy {
         this.estadoService.setProductos(productos);
         this.paginaActual.set(1);
         this.cargando = false;
+        this.cdr.markForCheck();
       },
-      error: () => { this.cargando = false; }
+      error: () => { 
+        this.cargando = false; 
+        this.cdr.markForCheck();
+      }
     });
   }
 
@@ -131,17 +137,22 @@ export class CardInventarioComponent implements OnInit, OnDestroy {
       next: (productos) => {
         this.estadoService.setProductos(productos);
         this.cargando = false;
+        this.cdr.markForCheck();
       },
       error: () => {
         this.cargando = false;
         this.errorMsg = 'Error al cargar productos.';
+        this.cdr.markForCheck();
       }
     });
   }
 
   cargarCategorias(): void {
     this.inventarioService.getCategorias().subscribe({
-      next: (cats) => { this.categorias = cats; },
+      next: (cats) => { 
+        this.categorias = cats; 
+        this.cdr.markForCheck();
+      },
       error: () => {}
     });
   }
@@ -217,10 +228,12 @@ export class CardInventarioComponent implements OnInit, OnDestroy {
       next: () => {
         this.estadoService.eliminarProducto(id);
         this.menuAbiertoId = null;
+        this.cdr.markForCheck();
       },
       error: (err) => {
         this.errorMsg = err.error?.detail ?? 'Error al eliminar producto.';
         this.menuAbiertoId = null;
+        this.cdr.markForCheck();
       }
     });
   }
@@ -228,6 +241,7 @@ export class CardInventarioComponent implements OnInit, OnDestroy {
   onModalClosed(): void {
     this.modalNuevoProductoAbierto = false;
     this.productoEditar = null;
+    this.cdr.markForCheck();
   }
 
   onProductoGuardado(data: any): void {
@@ -243,8 +257,14 @@ export class CardInventarioComponent implements OnInit, OnDestroy {
       id_proveedor: data.id_proveedor,
       imagen:       data.imagen ?? null
     }).subscribe({
-      next: (actualizado) => { this.estadoService.actualizarProducto(actualizado); },
-      error: (err) => { this.errorMsg = err.error?.detail ?? 'Error al actualizar producto.'; }
+      next: (actualizado) => { 
+        this.estadoService.actualizarProducto(actualizado); 
+        this.cdr.markForCheck();
+      },
+      error: (err) => { 
+        this.errorMsg = err.error?.detail ?? 'Error al actualizar producto.'; 
+        this.cdr.markForCheck();
+      }
     });
   } else {
     this.productosService.create({
@@ -263,8 +283,12 @@ export class CardInventarioComponent implements OnInit, OnDestroy {
       next: (nuevo) => {
         this.estadoService.agregarProducto(nuevo);
         this.paginaActual.set(1);
+        this.cdr.markForCheck();
       },
-      error: (err) => { this.errorMsg = err.error?.detail ?? 'Error al crear producto.'; }
+      error: (err) => { 
+        this.errorMsg = err.error?.detail ?? 'Error al crear producto.'; 
+        this.cdr.markForCheck();
+      }
     });
   }
 }

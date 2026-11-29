@@ -60,7 +60,11 @@ export class ModalNuevoEmpleadoComponent implements OnChanges {
   guardar(): void {
     this.errorMsg = '';
 
-    if (!this.form.nombre || !this.form.correo) {
+    const cleanNombre = this.form.nombre ? this.form.nombre.trim() : '';
+    const cleanCorreo = this.form.correo ? this.form.correo.trim() : '';
+    const cleanTelefono = this.form.telefono ? this.form.telefono.trim() : null;
+
+    if (!cleanNombre || !cleanCorreo) {
       this.errorMsg = 'Nombre y correo son requeridos.';
       return;
     }
@@ -86,9 +90,9 @@ export class ModalNuevoEmpleadoComponent implements OnChanges {
 
     const payload: any = {
       id: this.empleadoEditar?.id_empleado ?? null,
-      nombre: this.form.nombre,
-      correo: this.form.correo,
-      telefono: this.form.telefono || null,
+      nombre: cleanNombre,
+      correo: cleanCorreo,
+      telefono: cleanTelefono,
       id_telegram: idTelegram,
       rol: this.form.rol,
       modoEdicion: this.modoEdicion

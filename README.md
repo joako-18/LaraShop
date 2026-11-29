@@ -1,59 +1,23 @@
 # FrontLaraShop
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 19.2.5.
+Interfaz en Angular 19 para el punto de venta LaraShop. Desde el navegador puedes abrir caja, buscar productos por nombre o código de barras, registrar ventas en efectivo y hacer el corte. El inventario muestra productos y existencias. El panel de administración permite gestionar el catálogo, empleados, proveedores, categorías y descuentos, además de consultar estadísticas, alertas de stock bajo e historial de empleados.
 
-## Development server
+## Desarrollo local
 
-To start a local development server, run:
+Necesitas Node.js compatible con Angular 19, npm y ApiLaraShop en ejecución. Consulta el README de `ApiLaraShop` para preparar MySQL y arrancar la API.
 
-```bash
-ng serve
-```
-
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
-
-## Code scaffolding
-
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+Desde esta carpeta:
 
 ```bash
-ng generate component component-name
+npm ci
+npm start
 ```
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+Abre `http://localhost:4200` e inicia sesión con una cuenta de empleado registrada en la API. La URL del backend se configura en [environment.ts](src/environments/environment.ts) y por defecto es `http://localhost:8001/v1`.
 
-```bash
-ng generate --help
-```
+La interfaz consume las respuestas `{ items, total }` del backend para productos e historial. El historial por empleado carga diez registros por página y las alertas de inventario se reciben por WebSocket.
 
-## Building
+## Compilación y pruebas
 
-To build the project run:
-
-```bash
-ng build
-```
-
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Karma](https://karma-runner.github.io) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+- `npm run build` genera la compilación en `dist/`.
+- `npm test` ejecuta las pruebas unitarias con Karma y requiere Chrome disponible.

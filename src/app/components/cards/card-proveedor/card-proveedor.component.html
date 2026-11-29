@@ -10,12 +10,15 @@
   @if (errorMsg) {
     <p style="color:#e74c3c; font-style:italic; font-size:0.88rem; text-align:center;">{{ errorMsg }}</p>
   }
-  @if (cargando) {
-    <p style="color:#aaa; font-style:italic; text-align:center;">Cargando proveedores...</p>
-  }
+
 
   <div class="proveedores-list">
     @let lista = (proveedoresFiltradosSync | async) ?? [];
+    @if (cargando) {
+      @for (f of [1,2,3,4,5,6]; track f) {
+        <div class="proveedor-card skeleton skeleton-box" style="height: 64px; margin-bottom: 0.5rem;"></div>
+      }
+    } @else {
     @if (lista.length === 0 && !cargando) {
       <p class="empty-state">No se encontraron proveedores</p>
     }
@@ -41,13 +44,16 @@
         </div>
       </div>
     }
+    }
   </div>
 
 </div>
 
-<app-modal-nuevo-proveedor
-  [isOpen]="modalAbierto"
-  [proveedorEditar]="proveedorEditar"
-  (closed)="onModalClosed()"
-  (guardado)="onProveedorGuardado($event)">
-</app-modal-nuevo-proveedor>
+@defer (when modalAbierto) {
+  <app-modal-nuevo-proveedor
+    [isOpen]="modalAbierto"
+    [proveedorEditar]="proveedorEditar"
+    (closed)="onModalClosed()"
+    (guardado)="onProveedorGuardado($event)">
+  </app-modal-nuevo-proveedor>
+}

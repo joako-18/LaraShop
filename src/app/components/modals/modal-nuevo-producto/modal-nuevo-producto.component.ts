@@ -119,13 +119,16 @@ export class ModalNuevoProductoComponent implements OnInit, OnChanges {
   }
 
   guardar(): void {
-    if (!this.form.nombre || !this.form.precio || !this.form.cantidad ||
+    const cleanNombre = this.form.nombre ? this.form.nombre.trim() : '';
+    const cleanCodigoBarras = this.form.codigoBarras ? this.form.codigoBarras.trim() : '';
+
+    if (!cleanNombre || !this.form.precio || !this.form.cantidad ||
         !this.form.id_categoria || !this.form.id_proveedor || this.subiendoImagen) return;
 
     this.guardado.emit({
       id:             this.productoEditar?.id_producto ?? null,
-      codigoBarras:   this.form.codigoBarras,
-      nombre:         this.form.nombre,
+      codigoBarras:   cleanCodigoBarras,
+      nombre:         cleanNombre,
       precio:         this.form.precio,
       precioVenta:    this.form.precioVenta,
       cantidad:       this.form.cantidad,

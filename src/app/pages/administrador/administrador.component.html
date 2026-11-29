@@ -25,7 +25,15 @@
       <div class="dashboard-content">
 
         @if (cargando) {
-          <p class="loading-hint">Cargando estadísticas...</p>
+          <div class="stats-grid-3" style="margin-bottom: 2rem;">
+            <div class="stat-card skeleton skeleton-box" style="height: 80px;"></div>
+            <div class="stat-card skeleton skeleton-box" style="height: 80px;"></div>
+            <div class="stat-card skeleton skeleton-box" style="height: 80px;"></div>
+          </div>
+          <div class="charts-row">
+            <div class="chart-panel skeleton skeleton-box" style="height: 300px;"></div>
+            <div class="chart-panel chart-chico skeleton skeleton-box" style="height: 300px;"></div>
+          </div>
         }
 
         @if (estadisticas) {
@@ -81,15 +89,25 @@
       </div>
     }
 
-    @if (tabActiva === 'proveedores') { <app-card-proveedor></app-card-proveedor> }
-    @if (tabActiva === 'empleados')   { <app-card-empleado></app-card-empleado> }
-    @if (tabActiva === 'descuentos')  { <app-card-descuento></app-card-descuento> }
-    @if (tabActiva === 'categorias')  { <app-card-categoria></app-card-categoria> }
+    @if (tabActiva === 'proveedores') { 
+      @defer { <app-card-proveedor></app-card-proveedor> } 
+    }
+    @if (tabActiva === 'empleados') { 
+      @defer { <app-card-empleado></app-card-empleado> } 
+    }
+    @if (tabActiva === 'descuentos') { 
+      @defer { <app-card-descuento></app-card-descuento> } 
+    }
+    @if (tabActiva === 'categorias') { 
+      @defer { <app-card-categoria></app-card-categoria> } 
+    }
 
   </main>
 
-  <app-modal-notificacion
-    [isOpen]="notificacionesAbiertas"
-    (closed)="notificacionesAbiertas = false">
-  </app-modal-notificacion>
+  @defer (when notificacionesAbiertas) {
+    <app-modal-notificacion
+      [isOpen]="notificacionesAbiertas"
+      (closed)="notificacionesAbiertas = false">
+    </app-modal-notificacion>
+  }
 </div>

@@ -31,7 +31,9 @@
 </div>
 
 <!-- Modal de apertura — sin overlay clickeable para forzar el registro -->
-<app-modal-apertura-caja
-  [isOpen]="modalAperturaAbierto"
-  (abierta)="onAperturaRegistrada()">
-</app-modal-apertura-caja>
+@defer (when modalAperturaAbierto) {
+  <app-modal-apertura-caja
+    [isOpen]="modalAperturaAbierto"
+    (abierta)="onAperturaRegistrada()">
+  </app-modal-apertura-caja>
+}

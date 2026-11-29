@@ -23,15 +23,17 @@ export class LoginComponent {
 
   ingresar(): void {
     this.errorMsg = '';
+    const cleanCorreo = this.correo ? this.correo.trim() : '';
+    const cleanContrasena = this.contrasena ? this.contrasena.trim() : '';
 
-    if (!this.correo || !this.contrasena) {
+    if (!cleanCorreo || !cleanContrasena) {
       this.errorMsg = 'Por favor ingresa tu correo y contraseña.';
       return;
     }
 
     this.cargando = true;
 
-    this.authService.login(this.correo, this.contrasena).subscribe({
+    this.authService.login(cleanCorreo, cleanContrasena).subscribe({
       next: (res) => {
         this.cargando = false;
         const destino = res.rol === 'administrador' ? '/admin' : '/dashboard';

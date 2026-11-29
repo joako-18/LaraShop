@@ -55,6 +55,14 @@
         }
       </div>
 
+      @if (totalItems > porPagina) {
+        <div class="pagination-controls" style="display: flex; justify-content: center; align-items: center; gap: 15px; margin-top: 20px;">
+          <button (click)="paginaAnterior()" [disabled]="paginaActual === 1" style="padding: 5px 15px; border-radius: 5px; border: 1px solid #ccc; background: white; cursor: pointer;">Anterior</button>
+          <span style="font-size: 0.9rem; color: #555;">Página {{ paginaActual }} de {{ totalPaginas }}</span>
+          <button (click)="paginaSiguiente()" [disabled]="paginaActual * porPagina >= totalItems" style="padding: 5px 15px; border-radius: 5px; border: 1px solid #ccc; background: white; cursor: pointer;">Siguiente</button>
+        </div>
+      }
+
     </div>
   </div>
 }

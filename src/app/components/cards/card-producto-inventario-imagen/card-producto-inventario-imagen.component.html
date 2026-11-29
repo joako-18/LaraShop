@@ -1,7 +1,7 @@
 <div class="product-card">
   <div class="card-image">
     @if (imagenUrl) {
-      <img [src]="imagenUrl" [alt]="producto.nombre" class="img-real">
+      <img [ngSrc]="imagenUrl" [alt]="producto.nombre" fill class="img-real">
     } @else {
       <div class="img-placeholder"></div>
     }

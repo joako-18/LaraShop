@@ -16,12 +16,21 @@
       {{ errorMsg }}
     </p>
   }
-  @if (cargando) {
-    <p style="color:#aaa; font-style:italic; text-align:center;">Cargando categorías...</p>
-  }
+
 
   <div class="categorias-grid">
     @let lista = (categoriasFiltradas$ | async) ?? [];
+    @if (cargando) {
+      @for (f of [1,2,3,4,5,6]; track f) {
+        <div class="categoria-card">
+          <div class="skeleton skeleton-circle" style="margin-right: 15px;"></div>
+          <div class="categoria-info" style="flex: 1;">
+            <div class="skeleton skeleton-title" style="margin: 0 0 5px 0;"></div>
+            <div class="skeleton skeleton-text short" style="margin: 0;"></div>
+          </div>
+        </div>
+      }
+    } @else {
     @if (lista.length === 0 && !cargando) {
       <div class="empty-state">
         <p>No se encontraron categorías</p>
@@ -46,13 +55,16 @@
         </div>
       </div>
     }
+    }
   </div>
 
 </div>
 
-<app-modal-nueva-categoria
-  [isOpen]="modalAbierto"
-  [categoriaEditar]="categoriaEditar"
-  (closed)="onModalClosed()"
-  (guardado)="onCategoriaGuardada($event)">
-</app-modal-nueva-categoria>
+@defer (when modalAbierto) {
+  <app-modal-nueva-categoria
+    [isOpen]="modalAbierto"
+    [categoriaEditar]="categoriaEditar"
+    (closed)="onModalClosed()"
+    (guardado)="onCategoriaGuardada($event)">
+  </app-modal-nueva-categoria>
+}

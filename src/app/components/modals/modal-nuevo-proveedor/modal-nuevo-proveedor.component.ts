@@ -42,10 +42,16 @@ export class ModalNuevoProveedorComponent implements OnChanges {
   }
 
   guardar(): void {
-    if (!this.form.nombre) return;
+    const cleanNombre = this.form.nombre ? this.form.nombre.trim() : '';
+    const cleanContacto = this.form.contacto ? this.form.contacto.trim() : '';
+    const cleanDireccion = this.form.direccion ? this.form.direccion.trim() : '';
+
+    if (!cleanNombre) return;
     this.guardado.emit({
       id: this.proveedorEditar?.id_proveedor ?? null,
-      ...this.form,
+      nombre: cleanNombre,
+      contacto: cleanContacto,
+      direccion: cleanDireccion,
       modoEdicion: this.modoEdicion
     });
     this.cerrar();
