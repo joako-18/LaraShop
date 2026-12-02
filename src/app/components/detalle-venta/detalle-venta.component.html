@@ -37,29 +37,41 @@
         class="summary-input"
         [(ngModel)]="cantidadRecibida"
         placeholder="0.00"
-        min="0">
+        min="0" step="0.01">
     </div>
 
     <hr>
 
-    <div class="totals-table">
-      <div class="total-row">
-        <span>Sub Total:</span>
-        <strong>${{ subTotal.toFixed(2) }}</strong>
+    @if (cotizacion; as importes) {
+      <div class="totals-table">
+        <div class="total-row">
+          <span>Subtotal</span>
+          <strong>{{ importes.subtotal | currency:'MXN':'$' }}</strong>
+        </div>
+        <div class="total-row">
+          <span>Descuento</span>
+          <strong>{{ importes.descuento | currency:'MXN':'$' }}</strong>
+        </div>
+        <div class="total-final">
+          <span>Total</span>
+          <strong class="final-price">{{ importes.total | currency:'MXN':'$' }}</strong>
+        </div>
+        <div class="total-row">
+          <span>Cambio</span>
+          <strong>{{ cambio | currency:'MXN':'$' }}</strong>
+        </div>
       </div>
-      <div class="total-row">
-        <span>Descuento:</span>
-        <strong>$0.00</strong>
-      </div>
-      <div class="total-row">
-        <span>IVA:</span>
-        <strong>$0.00</strong>
-      </div>
-      <div class="total-final">
-        <span>TOTAL:</span>
-        <label class="final-price">${{ subTotal.toFixed(2) }}</label>
-      </div>
-    </div>
+    }
+    @if (cotizando) {
+      <p role="status">Calculando importe…</p>
+    }
+    @if (errorCotizacion) {
+      <p role="alert">{{ errorCotizacion }}</p>
+      <button type="button" class="btn-corte" (click)="actualizarCotizacion()">Volver a calcular</button>
+    }
+    @if (errorVenta) {
+      <p role="alert">{{ errorVenta }}</p>
+    }
   </div>
 
   <button
@@ -68,6 +80,23 @@
     [disabled]="!puedeFinalizarVenta">
     {{ procesando ? 'Procesando...' : 'Finalizar venta' }}
   </button>
+
+  <form class="input-field" (ngSubmit)="buscarTicket()">
+    <label for="folio-ticket">Buscar ticket por folio</label>
+    <input id="folio-ticket" name="folioTicket" class="summary-input" type="text"
+      inputmode="numeric" pattern="[0-9]+" required [(ngModel)]="folioBuscado"
+      [disabled]="buscandoTicket || procesando">
+    <button class="btn-corte" type="submit" [disabled]="buscandoTicket || procesando || !folioBuscado.trim()">
+      {{ buscandoTicket ? 'Buscando…' : 'Buscar ticket' }}
+    </button>
+    @if (errorTicket) {
+      <p role="alert">{{ errorTicket }}</p>
+    }
+  </form>
+
+  @if (ultimaVenta) {
+    <button class="btn-corte" type="button" (click)="abrirUltimoTicket()" [disabled]="buscandoTicket || procesando">Último ticket</button>
+  }
 
 </div>
 
@@ -92,11 +121,13 @@
   </app-modal-confirmacion>
 }
 
-@defer (when modalExitoAbierto) {
-  <app-modal-exito-venta
-    [isOpen]="modalExitoAbierto"
-    [total]="totalUltimaVenta"
-    [cambio]="cambioUltimaVenta"
-    (cerrado)="onExitoCerrado()">
-  </app-modal-exito-venta>
+@defer (when ventaTicket !== null) {
+  @if (ventaTicket; as venta) {
+    <app-modal-exito-venta
+      [venta]="venta"
+      [estadoImpresion]="estadoImpresion"
+      (reimprimir)="imprimirTicket(venta.id_venta)"
+      (cerrado)="onExitoCerrado()">
+    </app-modal-exito-venta>
+  }
 }

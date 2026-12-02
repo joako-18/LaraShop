@@ -21,3 +21,12 @@ La interfaz consume las respuestas `{ items, total }` del backend para productos
 
 - `npm run build` genera la compilación en `dist/`.
 - `npm test` ejecuta las pruebas unitarias con Karma y requiere Chrome disponible.
+
+Al registrar una venta, la pantalla muestra el resultado de la impresión. Usa
+**Último ticket** para volver al folio más reciente o **Reimprimir ticket** para
+enviar ese folio a la impresora sin volver a cobrar.
+
+En caja, **Buscar ticket por folio** permite recuperar una venta anterior. La
+búsqueda abre el ticket para revisarlo antes de solicitar la impresión.
+Los importes del cobro vienen de la cotización de la API. Si cambian antes de
+guardar la venta, caja muestra el nuevo importe y pide confirmarlo de nuevo.

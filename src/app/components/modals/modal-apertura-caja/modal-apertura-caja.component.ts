@@ -2,7 +2,6 @@ import { Component, EventEmitter, Input, Output, OnChanges, SimpleChanges } from
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { VentasService } from '../../../services/ventas.service';
-import { AuthService } from '../../../services/auth.service';
 
 @Component({
   selector: 'app-modal-apertura-caja',
@@ -21,8 +20,7 @@ export class ModalAperturaCajaComponent implements OnChanges {
   errorMsg: string = '';
 
   constructor(
-    private ventasService: VentasService,
-    private authService: AuthService
+    private ventasService: VentasService
   ) {}
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -66,7 +64,6 @@ export class ModalAperturaCajaComponent implements OnChanges {
 
     this.guardando = true;
     this.ventasService.createApertura({
-      id_empleado: this.authService.getIdEmpleado(),
       monto_apertura: monto
     }).subscribe({
       next: () => {

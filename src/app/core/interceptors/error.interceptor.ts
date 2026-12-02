@@ -2,10 +2,10 @@ import { HttpInterceptorFn, HttpErrorResponse } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { catchError, throwError } from 'rxjs';
 import Swal from 'sweetalert2';
-import { Router } from '@angular/router';
+import { AuthService } from '../../services/auth.service';
 
 export const errorInterceptor: HttpInterceptorFn = (req, next) => {
-  const router = inject(Router);
+  const authService = inject(AuthService);
 
   return next(req).pipe(
     catchError((error: HttpErrorResponse) => {
@@ -21,7 +21,7 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
 
       if (error.status === 401) {
         // Ignorar el interceptor para rutas de login para no spamear doble error si el componente ya lo maneja
-        if (!req.url.includes('/login')) {
+        if (!req.url.includes('/login') && authService.isLoggedIn()) {
           Swal.fire({
             toast: true,
             position: 'top-end',
@@ -31,7 +31,7 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
             showConfirmButton: false,
             timer: 3000
           });
-          router.navigate(['/login']);
+          authService.logout();
         }
       } else if (error.status === 403) {
         Swal.fire({

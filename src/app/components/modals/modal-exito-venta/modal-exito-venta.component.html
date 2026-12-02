@@ -1,21 +1,41 @@
-@if (isOpen) {
-  <div class="modal-overlay">
-    <div class="modal-box">
-      <div class="icono-exito">✓</div>
-      <h2 class="modal-title">¡Venta Exitosa!</h2>
-      <div class="detalle-venta">
-        <div class="detalle-row">
-          <span>Total cobrado:</span>
-          <strong>${{ total.toFixed(2) }}</strong>
-        </div>
-        <div class="detalle-row cambio">
-          <span>Cambio:</span>
-          <strong>${{ cambio.toFixed(2) }}</strong>
-        </div>
+<div class="modal-overlay">
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="titulo-ticket">
+    <div class="icono-exito" aria-hidden="true">✓</div>
+    <h2 id="titulo-ticket" class="modal-title">Venta registrada</h2>
+    <div class="detalle-venta">
+      <div class="detalle-row">
+        <span>Folio</span>
+        <strong>{{ folio }}</strong>
       </div>
-      <button class="btn-cerrar" (click)="cerrado.emit()">
-        Nueva venta
-      </button>
+      <div class="detalle-row">
+        <span>Fecha</span>
+        <strong>{{ venta.fecha | date:'dd/MM/yyyy HH:mm' }}</strong>
+      </div>
+      <div class="detalle-row">
+        <span>Total cobrado</span>
+        <strong>{{ venta.total | currency:'MXN':'$' }}</strong>
+      </div>
+      <div class="detalle-row cambio">
+        <span>Cambio</span>
+        <strong>{{ (venta.cambio | currency:'MXN':'$') ?? '—' }}</strong>
+      </div>
     </div>
+    <p role="status" class="estado-ticket">
+      @switch (estadoImpresion) {
+        @case ('imprimiendo') { Imprimiendo ticket… }
+        @case ('impreso') { Ticket impreso. }
+        @case ('error') {
+          No se pudo confirmar la impresión. Revisa si salió el ticket antes de volver a imprimir.
+        }
+      }
+    </p>
+    <button class="btn-cerrar btn-reimprimir" type="button"
+      [disabled]="estadoImpresion === 'imprimiendo'" (click)="reimprimir.emit()">
+      Reimprimir ticket
+    </button>
+    <button class="btn-cerrar" type="button"
+      [disabled]="estadoImpresion === 'imprimiendo'" (click)="cerrado.emit()">
+      Volver a caja
+    </button>
   </div>
-}
+</div>

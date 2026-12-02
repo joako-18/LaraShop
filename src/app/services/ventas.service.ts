@@ -3,7 +3,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 import {
-  VentaCreate, VentaRead,
+  DetalleVentaCreate, ImportesVenta, VentaCreate, VentaRead,
   CorteCajaCreate, CorteCajaRead,
   AperturaCajaCreate, AperturaCajaRead,
   ResumenDia
@@ -24,6 +24,10 @@ export class VentasService {
 
   getById(id: number): Observable<VentaRead> {
     return this.http.get<VentaRead>(`${this.urlVentas}/${id}`);
+  }
+
+  cotizar(detalles: DetalleVentaCreate[]): Observable<ImportesVenta> {
+    return this.http.post<ImportesVenta>(`${this.urlVentas}/cotizacion`, { detalles });
   }
 
   create(venta: VentaCreate): Observable<VentaRead> {

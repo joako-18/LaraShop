@@ -13,20 +13,20 @@
   <div class="stats-grid">
     <div class="stat-card">
       <span class="stat-label">Total de productos</span>
-      <strong class="stat-value">{{ totalProductos$() }}</strong>
+      <strong class="stat-value">{{ resumen()?.total_productos ?? "—" }}</strong>
     </div>
     <div class="stat-card">
       <span class="stat-label">Stock bajo</span>
-      <strong class="stat-value">{{ stockBajo$() }}</strong>
+      <strong class="stat-value">{{ resumen()?.stock_bajo ?? "—" }}</strong>
     </div>
     <div class="stat-card">
       <span class="stat-label">Agotados</span>
-      <strong class="stat-value">{{ agotados$() }}</strong>
+      <strong class="stat-value">{{ resumen()?.agotados ?? "—" }}</strong>
     </div>
     <div class="stat-card">
       <span class="stat-label">Valor total</span>
       <strong class="stat-value valor-positivo">
-        ${{ valorTotal$()?.toLocaleString('es-MX', {minimumFractionDigits: 2}) }}
+        {{ (resumen()?.valor_total | currency:'MXN':'$') ?? '—' }}
       </strong>
     </div>
   </div>
@@ -43,16 +43,16 @@
       (ngModelChange)="onCategoriaChange($event)">
       <option value="">Todas las Categorías</option>
       @for (cat of categorias; track cat.id_categoria) {
-        <option [value]="cat.nombre">{{ cat.nombre }}</option>
+        <option [value]="cat.id_categoria">{{ cat.nombre }}</option>
       }
     </select>
     <select class="filter-select"
       [ngModel]="estadoFiltro()"
       (ngModelChange)="onEstadoChange($event)">
       <option value="">Todos los Estados</option>
-      <option value="En stock">En stock</option>
-      <option value="Stock bajo">Stock bajo</option>
-      <option value="Agotado">Agotado</option>
+      <option value="disponible">En stock</option>
+      <option value="bajo">Stock bajo</option>
+      <option value="agotado">Agotado</option>
     </select>
     <div class="view-toggles">
       <button class="toggle-btn" [class.active]="vistaGrid" (click)="vistaGrid = true">
@@ -94,7 +94,7 @@
           </tr>
         </thead>
         <tbody>
-          @let productos = (productosPagina$ | async) ?? [];
+          @let filas = productos();
           @if (cargando) {
             @for (f of [1,2,3,4,5,6,7]; track f) {
               <tr class="product-row">
@@ -112,7 +112,7 @@
               </tr>
             }
           } @else {
-          @if (productos.length === 0 && !cargando) {
+          @if (filas.length === 0 && !cargando) {
             <tr class="product-row">
               <td colspan="8" class="empty-state">No se encontraron productos</td>
             </tr>
@@ -120,7 +120,7 @@
               <tr class="product-row-phantom"><td colspan="8"></td></tr>
             }
           }
-          @for (producto of productos; track producto.id_producto) {
+          @for (producto of filas; track producto.id_producto) {
             <tr class="product-row">
               <td class="col-producto">
                 @if (producto.imagen) {
@@ -164,31 +164,18 @@
           }
           }
           @if (!cargando) {
-            @for (f of getFilasFantasma(productos.length); track f) {
+            @for (f of getFilasFantasma(filas.length); track $index) {
               <tr class="product-row-phantom"><td colspan="8"></td></tr>
             }
           }
         </tbody>
       </table>
 
-      @if ((totalPaginas$ | async)! > 1) {
-        @let total = (totalPaginas$ | async)!;
-        <div class="pagination">
-          <button class="page-btn" (click)="paginaAnterior()" [disabled]="paginaActual() === 1">‹</button>
-          @for (p of getPaginas(total); track p) {
-            <button class="page-btn" [class.active]="p === paginaActual()" (click)="irAPagina(p)">
-              {{ p }}
-            </button>
-          }
-          <button class="page-btn" (click)="paginaSiguiente(total)" [disabled]="paginaActual() === total">›</button>
-          <span class="page-info">Página {{ paginaActual() }} de {{ total }}</span>
-        </div>
-      }
     </div>
   }
 
   @if (vistaGrid) {
-    @let productosGrid = (productosFiltradosTodos$ | async) ?? [];
+    @let productosGrid = productos();
     @if (productosGrid.length === 0 && !cargando) {
       <p class="empty-state-grid">No se encontraron productos</p>
     }
@@ -207,6 +194,20 @@
       }
       }
     </div>
+  }
+
+  @if (totalPaginas() > 1) {
+    @let total = totalPaginas();
+    <nav class="pagination" aria-label="Páginas del inventario">
+      <button class="page-btn" aria-label="Página anterior" (click)="paginaAnterior()" [disabled]="paginaActual() === 1">‹</button>
+      @for (p of getPaginas(total); track p) {
+        <button class="page-btn" [class.active]="p === paginaActual()" [attr.aria-current]="p === paginaActual() ? 'page' : null" (click)="irAPagina(p)">
+          {{ p }}
+        </button>
+      }
+      <button class="page-btn" aria-label="Página siguiente" (click)="paginaSiguiente(total)" [disabled]="paginaActual() === total">›</button>
+      <span class="page-info">Página {{ paginaActual() }} de {{ total }}</span>
+    </nav>
   }
 
 </div>

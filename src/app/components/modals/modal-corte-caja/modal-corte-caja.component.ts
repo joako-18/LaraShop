@@ -2,7 +2,6 @@ import { Component, EventEmitter, Input, Output, OnChanges, SimpleChanges } from
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { VentasService } from '../../../services/ventas.service';
-import { AuthService } from '../../../services/auth.service';
 
 @Component({
   selector: 'app-modal-corte-caja',
@@ -32,8 +31,7 @@ export class ModalCorteCajaComponent implements OnChanges {
   errorMsg: string = '';
 
   constructor(
-    private ventasService: VentasService,
-    private authService: AuthService
+    private ventasService: VentasService
   ) {}
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -118,7 +116,6 @@ get fondo(): number {
 
     this.guardando = true;
     this.ventasService.createCorte({
-      id_empleado: this.authService.getIdEmpleado(),
       monto_final: this.efectivoContado,
       fondo_siguiente_dia: this.fondoSiguienteDia,
       observaciones: this.observaciones || undefined

@@ -1,21 +1,19 @@
-import { Component, OnInit, OnDestroy, signal, Signal, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
-import { CommonModule, AsyncPipe, NgOptimizedImage } from '@angular/common';
+import { Component, OnInit, OnDestroy, computed, signal, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
+import { CommonModule, NgOptimizedImage } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Subject, combineLatest, BehaviorSubject, Observable } from 'rxjs';
-import { debounceTime, distinctUntilChanged, switchMap, takeUntil, map } from 'rxjs/operators';
-import { toObservable } from '@angular/core/rxjs-interop';
-import { ProductosService } from '../../../services/productos.service';
+import { EMPTY, of, Subject, timer } from 'rxjs';
+import { catchError, switchMap, takeUntil } from 'rxjs/operators';
+import { NivelStock, ProductosService, ResumenInventario } from '../../../services/productos.service';
 import { Producto } from '../../../models';
 import { InventarioService } from '../../../services/inventario.service';
 import { CategoriaRead } from '../../../models';
-import { InventarioEstadoService } from '../../../services/iventario-estado.service';
 import { ImagenesService } from '../../../services/imagenes.service';
 import { CardProductoInventarioImagenComponent } from '../card-producto-inventario-imagen/card-producto-inventario-imagen.component';
 import { ModalNuevoProductoComponent } from '../../modals/modal-nuevo-producto/modal-nuevo-producto.component';
 
 @Component({
   selector: 'app-card-inventario',
-  imports: [CommonModule, AsyncPipe, FormsModule, CardProductoInventarioImagenComponent, ModalNuevoProductoComponent, NgOptimizedImage],
+  imports: [CommonModule, FormsModule, CardProductoInventarioImagenComponent, ModalNuevoProductoComponent, NgOptimizedImage],
   templateUrl: './card-inventario.component.html',
   styleUrl: './card-inventario.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -31,99 +29,75 @@ export class CardInventarioComponent implements OnInit, OnDestroy {
   errorMsg: string = '';
 
   paginaActual = signal(1);
-  porPagina = signal(7);
+  readonly porPagina = 7;
 
   searchTerm = signal('');
   categoriaFiltro = signal('');
-  estadoFiltro = signal('');
+  estadoFiltro = signal<NivelStock | ''>('');
 
-  readonly totalProductos$: Signal<number>;
-  readonly stockBajo$: Signal<number>;
-  readonly agotados$: Signal<number>;
-  readonly valorTotal$: Signal<number>;
+  readonly resumen = signal<ResumenInventario | null>(null);
+  readonly productos = signal<Producto[]>([]);
+  private readonly totalFiltrado = signal(0);
+  readonly totalPaginas = computed(() => Math.max(1, Math.ceil(this.totalFiltrado() / this.porPagina)));
 
-  readonly productosFiltradosTodos$: Observable<Producto[]>;
-
-  readonly productosPagina$: Observable<Producto[]>;
-
-  readonly totalPaginas$: Observable<number>;
-
-  private searchSubject = new Subject<string>();
-  private destroy$ = new Subject<void>();
+  private readonly solicitudes = new Subject<number>();
+  private readonly solicitudesResumen = new Subject<void>();
+  private readonly destroy$ = new Subject<void>();
 
   constructor(
     private productosService: ProductosService,
     private inventarioService: InventarioService,
-    private estadoService: InventarioEstadoService,
     private imagenesService: ImagenesService,
     private cdr: ChangeDetectorRef
-  ) {
-    this.totalProductos$ = this.estadoService.totalProductos;
-    this.stockBajo$ = this.estadoService.stockBajo;
-    this.agotados$ = this.estadoService.agotados;
-    this.valorTotal$ = this.estadoService.valorTotal;
+  ) {}
 
-    this.productosFiltradosTodos$ = combineLatest([
-      toObservable(this.estadoService.productos),
-      toObservable(this.categoriaFiltro),
-      toObservable(this.estadoFiltro)
-    ]).pipe(
-      map(([productos, categoria, estado]) =>
-        productos.filter(p => {
-          const matchCategoria = !categoria || p.categoria?.nombre === categoria;
-          const matchEstado = !estado || this.getEstadoLabel(p) === estado;
-          return matchCategoria && matchEstado;
-        })
-      )
-    );
-
-    this.totalPaginas$ = combineLatest([
-      this.productosFiltradosTodos$,
-      toObservable(this.porPagina)
-    ]).pipe(
-      map(([productos, porPagina]) => Math.max(1, Math.ceil(productos.length / porPagina)))
-    );
-
-    this.productosPagina$ = combineLatest([
-      this.productosFiltradosTodos$,
-      toObservable(this.paginaActual),
-      toObservable(this.porPagina)
-    ]).pipe(
-      map(([productos, pagina, porPagina]) => {
-        const inicio = (pagina - 1) * porPagina;
-        return productos.slice(inicio, inicio + porPagina);
-      })
-    );
-  }
   getFilasFantasma(cantidadActual: number): number[] {
-  const faltantes = this.porPagina() - cantidadActual;
-  return faltantes > 0 ? Array(faltantes).fill(0) : [];
-}
+    return Array(Math.max(0, this.porPagina - cantidadActual)).fill(0);
+  }
 
   ngOnInit(): void {
-    this.cargarProductos();
-    this.cargarCategorias();
-
-    this.searchSubject.pipe(
-      debounceTime(350),
-      distinctUntilChanged(),
-      switchMap(q => {
-        if (!q || q.trim().length < 1) return this.productosService.getAll();
-        return this.productosService.buscar(q.trim());
-      }),
+    this.solicitudes.pipe(
+      switchMap(espera => (espera ? timer(espera) : of(0)).pipe(
+        switchMap(() => this.productosService.listarPagina(
+          (this.paginaActual() - 1) * this.porPagina,
+          this.porPagina,
+          this.searchTerm(),
+          this.categoriaFiltro(),
+          this.estadoFiltro()
+        )),
+        catchError(() => {
+          this.productos.set([]);
+          this.cargando = false;
+          this.errorMsg = 'Error al cargar productos.';
+          this.cdr.markForCheck();
+          return EMPTY;
+        })
+      )),
       takeUntil(this.destroy$)
-    ).subscribe({
-      next: (productos) => {
-        this.estadoService.setProductos(productos);
-        this.paginaActual.set(1);
-        this.cargando = false;
-        this.cdr.markForCheck();
-      },
-      error: () => { 
-        this.cargando = false; 
-        this.cdr.markForCheck();
+    ).subscribe(({ items, total }) => {
+      this.totalFiltrado.set(total);
+      if (this.paginaActual() > this.totalPaginas()) {
+        this.irAPagina(this.totalPaginas());
+        return;
       }
+      this.productos.set(items);
+      this.cargando = false;
+      this.cdr.markForCheck();
     });
+
+    this.solicitudesResumen.pipe(
+      switchMap(() => this.productosService.getResumenInventario().pipe(
+        catchError(() => {
+          this.resumen.set(null);
+          return EMPTY;
+        })
+      )),
+      takeUntil(this.destroy$)
+    ).subscribe(resumen => this.resumen.set(resumen));
+
+    this.cargarProductos();
+    this.solicitudesResumen.next();
+    this.cargarCategorias();
   }
 
   ngOnDestroy(): void {
@@ -131,20 +105,11 @@ export class CardInventarioComponent implements OnInit, OnDestroy {
     this.destroy$.complete();
   }
 
-  cargarProductos(): void {
+  cargarProductos(espera = 0): void {
     this.cargando = true;
-    this.productosService.getAll().subscribe({
-      next: (productos) => {
-        this.estadoService.setProductos(productos);
-        this.cargando = false;
-        this.cdr.markForCheck();
-      },
-      error: () => {
-        this.cargando = false;
-        this.errorMsg = 'Error al cargar productos.';
-        this.cdr.markForCheck();
-      }
-    });
+    this.errorMsg = '';
+    this.solicitudes.next(espera);
+    this.cdr.markForCheck();
   }
 
   cargarCategorias(): void {
@@ -160,30 +125,30 @@ export class CardInventarioComponent implements OnInit, OnDestroy {
   onSearchChange(valor: string): void {
     this.searchTerm.set(valor);
     this.paginaActual.set(1);
-    this.cargando = true;
-    this.searchSubject.next(valor);
+    this.cargarProductos(350);
   }
 
   onCategoriaChange(valor: string): void {
     this.categoriaFiltro.set(valor);
-    this.paginaActual.set(1);
+    this.irAPagina(1);
   }
 
-  onEstadoChange(valor: string): void {
+  onEstadoChange(valor: NivelStock | ''): void {
     this.estadoFiltro.set(valor);
-    this.paginaActual.set(1);
+    this.irAPagina(1);
   }
 
   irAPagina(pagina: number): void {
     this.paginaActual.set(pagina);
+    this.cargarProductos();
   }
 
   paginaAnterior(): void {
-    if (this.paginaActual() > 1) this.paginaActual.update(p => p - 1);
+    if (this.paginaActual() > 1) this.irAPagina(this.paginaActual() - 1);
   }
 
   paginaSiguiente(totalPaginas: number): void {
-    if (this.paginaActual() < totalPaginas) this.paginaActual.update(p => p + 1);
+    if (this.paginaActual() < totalPaginas) this.irAPagina(this.paginaActual() + 1);
   }
 
   getPaginas(totalPaginas: number): number[] {
@@ -226,9 +191,9 @@ export class CardInventarioComponent implements OnInit, OnDestroy {
   eliminarProducto(id: number): void {
     this.productosService.delete(id).subscribe({
       next: () => {
-        this.estadoService.eliminarProducto(id);
         this.menuAbiertoId = null;
-        this.cdr.markForCheck();
+        this.cargarProductos();
+        this.solicitudesResumen.next();
       },
       error: (err) => {
         this.errorMsg = err.error?.detail ?? 'Error al eliminar producto.';
@@ -257,9 +222,9 @@ export class CardInventarioComponent implements OnInit, OnDestroy {
       id_proveedor: data.id_proveedor,
       imagen:       data.imagen ?? null
     }).subscribe({
-      next: (actualizado) => { 
-        this.estadoService.actualizarProducto(actualizado); 
-        this.cdr.markForCheck();
+      next: () => {
+        this.cargarProductos();
+        this.solicitudesResumen.next();
       },
       error: (err) => { 
         this.errorMsg = err.error?.detail ?? 'Error al actualizar producto.'; 
@@ -280,10 +245,9 @@ export class CardInventarioComponent implements OnInit, OnDestroy {
       estado:        'activo',
       codigo_barras: data.codigoBarras || null
     }).subscribe({
-      next: (nuevo) => {
-        this.estadoService.agregarProducto(nuevo);
-        this.paginaActual.set(1);
-        this.cdr.markForCheck();
+      next: () => {
+        this.irAPagina(1);
+        this.solicitudesResumen.next();
       },
       error: (err) => { 
         this.errorMsg = err.error?.detail ?? 'Error al crear producto.'; 

@@ -9,12 +9,19 @@ export interface DetalleVentaRead {
   id_producto: number;
   cantidad: number;
   precio_unitario: number;
+  costo_unitario?: number | null;
   subtotal: number;
   id_descuento: number | null;
 }
 
+export interface ImportesVenta {
+  subtotal: number | string;
+  descuento: number | string;
+  total: number | string;
+}
+
 export interface VentaCreate {
-  id_empleado: number;
+  importes_confirmados?: ImportesVenta;
   monto_recibido: number;
   detalles: DetalleVentaCreate[];
 }
@@ -24,13 +31,12 @@ export interface VentaRead {
   id_empleado: number;
   fecha: string;
   total: number;
-  monto_recibido: number;
-  cambio: number;
+  monto_recibido: number | null;
+  cambio: number | null;
   detalles: DetalleVentaRead[];
 }
 
 export interface CorteCajaCreate {
-  id_empleado: number;
   monto_final: number;
   fondo_siguiente_dia: number;
   observaciones?: string;
@@ -49,7 +55,6 @@ export interface CorteCajaRead {
 }
 
 export interface AperturaCajaCreate {
-  id_empleado: number;
   monto_apertura: number;
 }
 

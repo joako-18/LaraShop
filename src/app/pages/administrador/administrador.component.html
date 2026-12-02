@@ -39,19 +39,19 @@
         @if (estadisticas) {
           <div class="stats-grid-3">
             <div class="stat-card">
-              <span class="stat-label">Precio Unitario</span>
+              <span class="stat-label">Ventas del mes</span>
               <strong class="stat-value">
                 ${{ Number(estadisticas.resumen.ventas_del_mes).toLocaleString('es-MX') }}
               </strong>
             </div>
             <div class="stat-card">
-              <span class="stat-label">Precio Venta</span>
+              <span class="stat-label">Productos activos</span>
               <strong class="stat-value">
-                ${{ Number(estadisticas.resumen.total_ingresos_venta).toLocaleString('es-MX') }}
+                {{ Number(estadisticas.resumen.total_productos).toLocaleString('es-MX') }}
               </strong>
             </div>
             <div class="stat-card">
-              <span class="stat-label">Ganancias</span>
+              <span class="stat-label">Margen con costo registrado</span>
               <strong class="stat-value">
                 ${{ Number(estadisticas.resumen.ganancias_del_mes).toLocaleString('es-MX') }}
               </strong>

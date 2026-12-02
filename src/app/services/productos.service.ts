@@ -5,6 +5,15 @@ import { catchError, map } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
 import { Producto, ProductoCreate, ProductoUpdate } from '../models';
 
+export type NivelStock = 'disponible' | 'bajo' | 'agotado';
+
+export interface ResumenInventario {
+  total_productos: number;
+  stock_bajo: number;
+  agotados: number;
+  valor_total: number | string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class ProductosService {
   private url = `${environment.apiUrl}/productos`;
@@ -12,9 +21,19 @@ export class ProductosService {
   constructor(private http: HttpClient) {}
 
   getAll(skip = 0, limit = 100): Observable<Producto[]> {
-    const params = new HttpParams().set('skip', skip).set('limit', limit);
-    return this.http.get<{items: Producto[], total: number}>(this.url + '/', { params })
-      .pipe(map(res => res.items));
+    return this.listarPagina(skip, limit).pipe(map(res => res.items));
+  }
+
+  listarPagina(skip: number, limit: number, q = '', categoria = '', nivel: NivelStock | '' = '') {
+    let params = new HttpParams().set('skip', skip).set('limit', limit);
+    if (q.trim()) params = params.set('q', q.trim());
+    if (categoria) params = params.set('id_categoria', categoria);
+    if (nivel) params = params.set('nivel_stock', nivel);
+    return this.http.get<{items: Producto[], total: number}>(this.url + '/', { params });
+  }
+
+  getResumenInventario(): Observable<ResumenInventario> {
+    return this.http.get<ResumenInventario>(`${this.url}/resumen-inventario`);
   }
 
   getById(id: number): Observable<Producto> {
